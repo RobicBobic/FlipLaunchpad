@@ -162,22 +162,6 @@ const Icons = {
 };
 
 // ─── Candlestick Chart ────────────────────────────────────────────────────────
-// Converts a close-price series into OHLC candles, then draws them as SVG.
-function buildCandles(closes) {
-  const candles = [];
-  for (let i = 0; i < closes.length; i++) {
-    const open  = i === 0 ? closes[0] : closes[i - 1];
-    const close = closes[i];
-    const isUp  = close >= open;
-    // Wick extends ±(5-15)% beyond the body
-    const wickRng = Math.abs(close - open) * (0.5 + Math.random() * 1.2) + 0.05;
-    const high  = Math.max(open, close) + wickRng * (0.4 + Math.random() * 0.6);
-    const low   = Math.min(open, close) - wickRng * (0.3 + Math.random() * 0.5);
-    candles.push({ open, close, high, low, isUp });
-  }
-  return candles;
-}
-
 // Seed-stable random so candles don't re-render every time
 function seededCandles(closes, seed) {
   // simple LCG so the same coin always gets the same candles
@@ -217,8 +201,6 @@ function CandlestickChart({ data, height = 60, width = 160, seed = 1, mini = fal
 
   const GREEN = '#00d97e';
   const RED   = '#ff3b5c';
-  const GREEN_DIM = '#00d97e33';
-  const RED_DIM   = '#ff3b5c22';
 
   return (
     <svg
@@ -241,7 +223,6 @@ function CandlestickChart({ data, height = 60, width = 160, seed = 1, mini = fal
         const bodyBot = toY(Math.min(c.open, c.close));
         const bodyH   = Math.max(bodyBot - bodyTop, mini ? 1 : 1.5);
         const col     = c.isUp ? GREEN : RED;
-        const colDim  = c.isUp ? GREEN_DIM : RED_DIM;
 
         return (
           <g key={i}>
@@ -479,6 +460,7 @@ function TradingViewChart({ mint, basePrice }) {
     const poll = setInterval(() => load(false), 4000);
 
     return () => { clearInterval(poll); window.removeEventListener('resize', onResize); chart.remove(); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mint]);
 
   const isUp = pctChg >= 0;
@@ -553,6 +535,7 @@ function RealTxFeed({ mint, ticker }) {
     fetch$();
     const iv = setInterval(fetch$, 3500);
     return () => clearInterval(iv);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mint]);
 
   return (
@@ -1340,7 +1323,7 @@ function TerminalPage() {
   return (
     <div className="terminal-page">
       <div className="terminal-topbar">
-        <span className="terminal-title">// FLIP TERMINAL</span>
+        <span className="terminal-title">{'// FLIP TERMINAL'}</span>
         <button className={`terminal-stream-btn${running ? ' terminal-stream-btn--on' : ''}`} onClick={toggleStream}>
           {running ? 'Stop Stream' : 'Start Live Stream'}
         </button>
@@ -1436,8 +1419,6 @@ export default function App() {
   const [bannerOn,     setBannerOn]     = useState(true);
   const [viewMode,     setViewMode]     = useState('grid');
   const [coins,        setCoins]        = useState(ALL_COINS);
-  const [apiCoins,     setApiCoins]     = useState([]);
-  const [apiLoading,   setApiLoading]   = useState(true);
   const trendRef = useRef(null);
 
   // ── Fetch real coins from pump.fun ──
@@ -1464,16 +1445,12 @@ export default function App() {
         try {
           const data = await tryFetch(url);
           const transformed = data.map(transformCoin);
-          setApiCoins(transformed);
           setCoins(transformed);
-          setApiLoading(false);
           return; // success — stop trying
         } catch (e) {
           console.warn('pump.fun fetch attempt failed:', e.message);
         }
       }
-      // All failed — keep static demo data
-      setApiLoading(false);
     };
 
     fetchCoins();
